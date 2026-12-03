@@ -4,6 +4,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { CreateGuestDto, HeadcountDto, UpdateGuestDto } from './guest.dto';
 import { Guest } from './guest.entity';
+import { RsvpDto } from './invite.dto';
 import { RsvpStatus } from './rsvp-status.enum';
 
 // shortcut: nothing checks that the caller owns the event; ask booking-service before real use.
@@ -55,6 +56,24 @@ export class GuestsService {
     Object.assign(guest, changes);
     if (!guest.email && !guest.phone) throw new BadRequestException('email or phone is required');
     return this.withLink(await this.guests.save(guest));
+  }
+
+  async findByToken(inviteToken: string) {
+    const guest = await this.guests.findOneBy({ inviteToken });
+    if (!guest) throw new NotFoundException('Invitation not found');
+    return guest;
+  }
+
+  // A reply replaces the previous one, so omitted fields go back to their defaults.
+  async rsvp(inviteToken: string, { rsvpStatus, partySize, mealPreference }: RsvpDto) {
+    const guest = await this.findByToken(inviteToken);
+    Object.assign(guest, {
+      rsvpStatus,
+      partySize: rsvpStatus === RsvpStatus.NO ? 0 : partySize ?? 1,
+      mealPreference: mealPreference ?? null,
+      respondedAt: new Date(),
+    });
+    return this.guests.save(guest);
   }
 
   async remove(id: string) {

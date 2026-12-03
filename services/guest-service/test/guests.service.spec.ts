@@ -24,7 +24,13 @@ describe('GuestsService', () => {
     expect(await make({ createQueryBuilder: () => builder }).headcount('e1')).toEqual({ eventId: 'e1', totalInvited: 5, pending: 3, yes: 2, no: 0, maybe: 0, confirmedAttendees: 5 });
   });
 
-  it('gives 404 for a missing guest',async () => {
+  it('stores party size 0 for NO, and 1 when it is left out', async () => {
+    const service = make({ findOneBy: async () => guest(), save: async (g: unknown) => g });
+    expect(await service.rsvp('tok', { rsvpStatus: 'NO' as any, partySize: 4 })).toMatchObject({ partySize: 0, respondedAt: expect.any(Date) });
+    expect(await service.rsvp('tok', { rsvpStatus: 'YES' as any })).toMatchObject({ partySize: 1, mealPreference: null });
+  });
+
+  it('gives 404 for a missing guest', async () => {
     const service = make({ findOneBy: async () => null, delete: async () => ({ affected: 0 }) });
     await expect(service.update('g1', {})).rejects.toMatchObject({ status: 404 });
     await expect(service.remove('g1')).rejects.toMatchObject({ status: 404 });
