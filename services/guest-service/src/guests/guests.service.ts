@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
@@ -12,6 +12,9 @@ import { RsvpStatus } from './rsvp-status.enum';
 // shortcut: nothing checks that the caller owns the event; ask booking-service before real use.
 @Injectable()
 export class GuestsService {
+  // Log ids and counts only: never tokens, names or contact details.
+  private readonly logger = new Logger(GuestsService.name);
+
   constructor(
     @InjectRepository(Guest) private readonly guests: Repository<Guest>,
     private readonly config: ConfigService,
@@ -21,6 +24,7 @@ export class GuestsService {
   // save() of an array is one transaction, so either all guests are added or none.
   async add(eventId: string, guests: CreateGuestDto[]) {
     const saved = await this.guests.save(this.guests.create(guests.map((guest) => ({ ...guest, eventId }))));
+    this.logger.log(`Created ${saved.length} guest(s) for event ${eventId}`);
     return saved.map((guest) => this.withLink(guest));
   }
 
@@ -60,6 +64,7 @@ export class GuestsService {
       eventId,
       guests: pending.map(({ id, name, email, phone, inviteLink }) => ({ guestId: id, name, email, phone, inviteLink })),
     });
+    this.logger.log(`Reminder sent for ${pending.length} guest(s) of event ${eventId}`);
     return { reminded: pending.length };
   }
 
@@ -95,7 +100,9 @@ export class GuestsService {
       mealPreference: mealPreference ?? null,
       respondedAt: new Date(),
     });
-    return this.guests.save(guest);
+    const saved = await this.guests.save(guest);
+    this.logger.log(`RSVP ${rsvpStatus} received from guest ${saved.id} for event ${saved.eventId}`);
+    return saved;
   }
 
   async remove(id: string) {

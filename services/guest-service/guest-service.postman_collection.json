@@ -1,0 +1,446 @@
+{
+  "info": {
+    "name": "guest-service manual tests",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3004"
+    },
+    {
+      "key": "rabbitUrl",
+      "value": "http://localhost:15672"
+    },
+    {
+      "key": "clientId",
+      "value": "00000000-0000-4000-8000-000000000002"
+    },
+    {
+      "key": "eventId",
+      "value": ""
+    },
+    {
+      "key": "token1",
+      "value": ""
+    },
+    {
+      "key": "token2",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Create 3 guests -> 201",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('eventId', pm.variables.replaceIn('{{$guid}}'));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const created = pm.response.json();",
+              "pm.collectionVariables.set('token1', created[0].inviteToken);",
+              "pm.collectionVariables.set('token2', created[1].inviteToken);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/guests/events/{{eventId}}",
+        "header": [
+          {
+            "key": "x-user-id",
+            "value": "{{clientId}}"
+          },
+          {
+            "key": "x-user-role",
+            "value": "CLIENT"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"guests\": [\n    {\n      \"name\": \"Amal\",\n      \"phone\": \"0771234567\"\n    },\n    {\n      \"name\": \"Nimali\",\n      \"email\": \"nimali@example.com\"\n    },\n    {\n      \"name\": \"Kasun\",\n      \"email\": \"kasun@example.com\",\n      \"phone\": \"0719876543\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "Starts a new event ID and saves two invite tokens for later requests."
+      }
+    },
+    {
+      "name": "2. No email or phone -> 400",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/guests/events/{{eventId}}",
+        "header": [
+          {
+            "key": "x-user-id",
+            "value": "{{clientId}}"
+          },
+          {
+            "key": "x-user-role",
+            "value": "CLIENT"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Nobody\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "3. List guests -> 200",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/guests/events/{{eventId}}",
+        "header": [
+          {
+            "key": "x-user-id",
+            "value": "{{clientId}}"
+          },
+          {
+            "key": "x-user-role",
+            "value": "CLIENT"
+          }
+        ]
+      }
+    },
+    {
+      "name": "4. Headcount, all pending -> 200",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/guests/events/{{eventId}}/headcount",
+        "header": [
+          {
+            "key": "x-user-id",
+            "value": "{{clientId}}"
+          },
+          {
+            "key": "x-user-role",
+            "value": "CLIENT"
+          }
+        ],
+        "description": "totalInvited 3, pending 3, confirmedAttendees 0."
+      }
+    },
+    {
+      "name": "5. Open invitation, no headers -> 200",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/invite/{{token1}}",
+        "header": [],
+        "description": "eventDetails is null (see request 12)."
+      }
+    },
+    {
+      "name": "6a. RSVP YES, party of 3 -> 200",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/invite/{{token1}}/rsvp",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"rsvpStatus\": \"YES\",\n  \"partySize\": 3,\n  \"mealPreference\": \"vegetarian\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "6b. RSVP NO -> 200",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/invite/{{token2}}/rsvp",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"rsvpStatus\": \"NO\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "partySize becomes 0."
+      }
+    },
+    {
+      "name": "7. Headcount again -> 200",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/guests/events/{{eventId}}/headcount",
+        "header": [
+          {
+            "key": "x-user-id",
+            "value": "{{clientId}}"
+          },
+          {
+            "key": "x-user-role",
+            "value": "CLIENT"
+          }
+        ],
+        "description": "pending 1, yes 1, no 1, confirmedAttendees 3."
+      }
+    },
+    {
+      "name": "8. RSVP PENDING -> 400",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/invite/{{token1}}/rsvp",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"rsvpStatus\": \"PENDING\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "9a. Role VENDOR -> 403",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/guests/events/{{eventId}}",
+        "header": [
+          {
+            "key": "x-user-id",
+            "value": "{{clientId}}"
+          },
+          {
+            "key": "x-user-role",
+            "value": "VENDOR"
+          }
+        ]
+      }
+    },
+    {
+      "name": "9b. No role header -> 401",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/guests/events/{{eventId}}",
+        "header": [
+          {
+            "key": "x-user-id",
+            "value": "{{clientId}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "10. Fake token -> 404",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/invite/00000000-0000-4000-8000-0000000000ff",
+        "header": []
+      }
+    },
+    {
+      "name": "11a. Create test queue -> 201 or 204",
+      "request": {
+        "method": "PUT",
+        "url": "{{rabbitUrl}}/api/queues/%2F/guest-manual-test",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"durable\": false\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "guest",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "guest",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "11b. Bind queue -> 201",
+      "request": {
+        "method": "POST",
+        "url": "{{rabbitUrl}}/api/bindings/%2F/e/eventlink.events/q/guest-manual-test",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"routing_key\": \"guest.reminder.requested\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "guest",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "guest",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "11c. Send reminders -> 200",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/guests/events/{{eventId}}/remind",
+        "header": [
+          {
+            "key": "x-user-id",
+            "value": "{{clientId}}"
+          },
+          {
+            "key": "x-user-role",
+            "value": "CLIENT"
+          }
+        ],
+        "description": "{ \"reminded\": 1 }"
+      }
+    },
+    {
+      "name": "11d. Read the message -> 200",
+      "request": {
+        "method": "POST",
+        "url": "{{rabbitUrl}}/api/queues/%2F/guest-manual-test/get",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"count\": 1,\n  \"ackmode\": \"ack_requeue_false\",\n  \"encoding\": \"auto\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "guest",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "guest",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "routing_key is guest.reminder.requested; payload lists only Kasun."
+      }
+    },
+    {
+      "name": "11e. Delete test queue -> 204",
+      "request": {
+        "method": "DELETE",
+        "url": "{{rabbitUrl}}/api/queues/%2F/guest-manual-test",
+        "header": [],
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "guest",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "guest",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "12. Invitation with booking-service stopped -> 200",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/invite/{{token1}}",
+        "header": [],
+        "description": "First run: docker stop booking-service-local. Expect eventDetails null and a message. Then: docker start booking-service-local. Note: eventDetails is also null while it runs, until booking-service accepts the call."
+      }
+    }
+  ]
+}

@@ -21,6 +21,11 @@ describe('HttpExceptionFilter', () => {
     expect(send(new NotFoundException('Guest not found'))).toMatchObject({ statusCode: 404, message: 'Guest not found', error: 'Not Found' });
   });
 
+  it('gives a 4xx for caller mistakes that are not HttpExceptions', () => {
+    expect(send({ expose: true, status: 413, message: 'request entity too large' })).toMatchObject({ statusCode: 413, message: 'request entity too large' });
+    expect(send({ code: '22021' })).toMatchObject({ statusCode: 400 });
+  });
+
   it('hides details of unexpected errors', () => {
     jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
     expect(send(new Error('password=secret'))).toMatchObject({ statusCode: 500, message: 'Internal server error', error: 'Internal Server Error' });

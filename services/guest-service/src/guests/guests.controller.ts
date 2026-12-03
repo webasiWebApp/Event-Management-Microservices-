@@ -37,6 +37,7 @@ export class GuestsController {
   @Roles(Role.CLIENT, Role.PLANNER, Role.ADMIN)
   @ApiOperation({ summary: 'List the guests of an event, oldest first' })
   @ApiResponse({ status: 200, description: 'Guests (empty list if there are none)' })
+  @ApiResponse({ status: 400, description: 'The id is not a UUID' })
   list(@Param('eventId', ParseUUIDPipe) eventId: string) {
     return this.guests.list(eventId);
   }
@@ -55,6 +56,7 @@ export class GuestsController {
   @Roles(Role.CLIENT, Role.PLANNER)
   @ApiOperation({ summary: 'Ask notification-service to remind guests who have not replied' })
   @ApiResponse({ status: 200, type: RemindResultDto })
+  @ApiResponse({ status: 400, description: 'The id is not a UUID' })
   @ApiResponse({ status: 503, description: 'The reminder could not be queued' })
   remind(@Param('eventId', ParseUUIDPipe) eventId: string) {
     return this.guests.remind(eventId);
@@ -64,6 +66,7 @@ export class GuestsController {
   @Roles(Role.ADMIN)
   @ApiOperation({ summary: 'Contacts of guests who have not declined', description: 'internal: used by notification-service when event details change' })
   @ApiResponse({ status: 200, type: [ContactDto] })
+  @ApiResponse({ status: 400, description: 'The id is not a UUID' })
   contacts(@Param('eventId', ParseUUIDPipe) eventId: string) {
     return this.guests.contacts(eventId);
   }
@@ -83,6 +86,7 @@ export class GuestsController {
   @Roles(Role.CLIENT, Role.PLANNER)
   @ApiOperation({ summary: 'Delete a guest' })
   @ApiResponse({ status: 204, description: 'Deleted' })
+  @ApiResponse({ status: 400, description: 'The id is not a UUID' })
   @ApiResponse({ status: 404, description: 'Guest not found' })
   remove(@Param('guestId', ParseUUIDPipe) guestId: string) {
     return this.guests.remove(guestId);

@@ -8,7 +8,7 @@ import { InviteDto, RsvpDto } from './invite.dto';
 const Token = new ParseUUIDPipe({ exceptionFactory: () => new NotFoundException('Invitation not found') });
 
 // No @Roles anywhere here: these routes are public and the token is the only credential.
-@ApiTags('invite (public)')
+@ApiTags('invite')
 @Controller('invite')
 export class InviteController {
   constructor(private readonly guests: GuestsService, private readonly booking: BookingClientService) {}
