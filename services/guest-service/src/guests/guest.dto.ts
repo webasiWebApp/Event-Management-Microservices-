@@ -1,0 +1,36 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsEmail, IsNotEmpty, IsObject, IsOptional, IsString, MaxLength, ValidateIf, ValidateNested } from 'class-validator';
+
+export class CreateGuestDto {
+  @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(200)
+  name: string;
+
+  // Checked when given, and required when there is no phone.
+  @ApiPropertyOptional({ description: 'Required if phone is missing' })
+  @ValidateIf((guest) => guest.email != null || !guest.phone)
+  @IsEmail({}, { message: ({ value }) => (value == null ? 'email or phone is required' : 'email must be a valid email') })
+  email?: string;
+
+  @ApiPropertyOptional({ description: 'Required if email is missing' })
+  @IsOptional() @IsString() @IsNotEmpty() @MaxLength(30)
+  phone?: string;
+}
+
+export class CreateGuestsDto {
+  @ApiProperty({ type: [CreateGuestDto] })
+  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(200) @IsObject({ each: true }) @ValidateNested({ each: true }) @Type(() => CreateGuestDto)
+  guests: CreateGuestDto[];
+}
+
+// null clears email or phone; the service keeps at least one of them.
+export class UpdateGuestDto {
+  @ApiPropertyOptional() @ValidateIf((_, value) => value !== undefined) @IsString() @IsNotEmpty() @MaxLength(200)
+  name?: string;
+
+  @ApiPropertyOptional({ nullable: true }) @IsOptional() @IsEmail()
+  email?: string | null;
+
+  @ApiPropertyOptional({ nullable: true }) @IsOptional() @IsString() @IsNotEmpty() @MaxLength(30)
+  phone?: string | null;
+}
