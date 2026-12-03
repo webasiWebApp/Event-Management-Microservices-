@@ -1,6 +1,5 @@
 import { CanActivate, createParamDecorator, ExecutionContext, ForbiddenException, Injectable, SetMetadata, UnauthorizedException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { isUUID } from 'class-validator';
 
 export enum Role { CLIENT = 'CLIENT', VENDOR = 'VENDOR', PLANNER = 'PLANNER', ADMIN = 'ADMIN' }
 export interface RequestUser { id: string; role: Role; }
@@ -23,7 +22,8 @@ export class RolesGuard implements CanActivate {
     if (!allowed) return true;
     const { headers } = context.switchToHttp().getRequest();
     const role = headers['x-user-role'];
-    if (!role || !isUUID(headers['x-user-id'])) throw new UnauthorizedException('Missing or invalid x-user-id or x-user-role header');
+    // Any non-empty id: other services call with their name, such as "notification-service".
+    if (!role || !headers['x-user-id']) throw new UnauthorizedException('Missing x-user-id or x-user-role header');
     if (!allowed.includes(role)) throw new ForbiddenException('Role not allowed');
     return true;
   }

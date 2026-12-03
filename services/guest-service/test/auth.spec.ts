@@ -19,7 +19,7 @@ describe('RolesGuard', () => {
   it('gives 401 for missing or bad headers and 403 for a wrong role', () => {
     expect(() => run(Sample.prototype.manage, {})).toThrow(expect.objectContaining({ status: 401 }));
     expect(() => run(Sample.prototype.manage, { 'x-user-id': id })).toThrow(expect.objectContaining({ status: 401 }));
-    expect(() => run(Sample.prototype.manage, { 'x-user-id': 'abc', 'x-user-role': 'CLIENT' })).toThrow(expect.objectContaining({ status: 401 }));
+    expect(run(Sample.prototype.manage, { 'x-user-id': 'some-service', 'x-user-role': 'CLIENT' })).toBe(true);
     expect(() => run(Sample.prototype.manage, { 'x-user-id': id, 'x-user-role': 'VENDOR' })).toThrow(expect.objectContaining({ status: 403 }));
     expect(run(Sample.prototype.manage, { 'x-user-id': id, 'x-user-role': 'CLIENT' })).toBe(true);
   });

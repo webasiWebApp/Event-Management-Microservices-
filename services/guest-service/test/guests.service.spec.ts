@@ -2,7 +2,19 @@ import { GuestsService } from '../src/guests/guests.service';
 
 describe('GuestsService', () => {
   const guest = () => ({ id: 'g1', name: 'A', email: 'a@example.com', phone: null, inviteToken: 'tok' });
-  const make = (repo: object, baseUrl?: string) => new GuestsService(repo as any, { get: () => baseUrl } as any);
+  const publish = jest.fn();
+  const make = (repo: object, baseUrl?: string) => new GuestsService(repo as any, { get: () => baseUrl } as any, { publish } as any);
+  beforeEach(() => publish.mockReset());
+
+  it('publishes one reminder for pending guests only, and none when there are none', async () => {
+    let guests = [{ ...guest(), rsvpStatus: 'PENDING' }, { ...guest(), id: 'g2', rsvpStatus: 'YES' }];
+    const service = make({ find: async () => guests });
+    expect(await service.remind('e1')).toEqual({ reminded: 1 });
+    expect(publish.mock.calls).toEqual([['guest.reminder.requested', { eventId: 'e1', guests: [{ guestId: 'g1', name: 'A', email: 'a@example.com', phone: null, inviteLink: 'http://localhost:3000/api/invite/tok' }] }]]);
+    guests = [];
+    expect(await service.remind('e1')).toEqual({ reminded: 0, message: 'No pending guests' });
+    expect(publish).toHaveBeenCalledTimes(1);
+  });
 
   it('builds the invite link from PUBLIC_BASE_URL, with a default', async () => {
     const repo = { find: async () => [guest()] };

@@ -2,7 +2,7 @@ import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, P
 import { ApiBody, ApiExtraModels, ApiOperation, ApiResponse, ApiTags, getSchemaPath } from '@nestjs/swagger';
 import { ApiUserHeaders } from '../common/api-user-headers.decorator';
 import { Role, Roles } from '../common/auth';
-import { CreateGuestDto, CreateGuestsDto, HeadcountDto, UpdateGuestDto } from './guest.dto';
+import { ContactDto, CreateGuestDto, CreateGuestsDto, HeadcountDto, RemindResultDto, UpdateGuestDto } from './guest.dto';
 import { GuestsService } from './guests.service';
 
 // Accept { guests: [...] }, a bare list or one guest, then validate all the same way.
@@ -48,6 +48,24 @@ export class GuestsController {
   @ApiResponse({ status: 400, description: 'eventId is not a UUID' })
   headcount(@Param('eventId', ParseUUIDPipe) eventId: string) {
     return this.guests.headcount(eventId);
+  }
+
+  @Post('events/:eventId/remind')
+  @HttpCode(200)
+  @Roles(Role.CLIENT, Role.PLANNER)
+  @ApiOperation({ summary: 'Ask notification-service to remind guests who have not replied' })
+  @ApiResponse({ status: 200, type: RemindResultDto })
+  @ApiResponse({ status: 503, description: 'The reminder could not be queued' })
+  remind(@Param('eventId', ParseUUIDPipe) eventId: string) {
+    return this.guests.remind(eventId);
+  }
+
+  @Get('events/:eventId/contacts')
+  @Roles(Role.ADMIN)
+  @ApiOperation({ summary: 'Contacts of guests who have not declined', description: 'internal: used by notification-service when event details change' })
+  @ApiResponse({ status: 200, type: [ContactDto] })
+  contacts(@Param('eventId', ParseUUIDPipe) eventId: string) {
+    return this.guests.contacts(eventId);
   }
 
   @Patch(':guestId')

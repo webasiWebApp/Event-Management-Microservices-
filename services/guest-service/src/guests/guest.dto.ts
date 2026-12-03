@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { ArrayMaxSize, ArrayMinSize, IsArray, IsEmail, IsNotEmpty, IsObject, IsOptional, IsString, MaxLength, ValidateIf, ValidateNested } from 'class-validator';
+import { RsvpStatus } from './rsvp-status.enum';
 
 export class CreateGuestDto {
   @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(200)
@@ -31,6 +32,19 @@ export class HeadcountDto {
   @ApiProperty() no: number;
   @ApiProperty() maybe: number;
   @ApiProperty({ description: 'Sum of partySize for guests who answered YES' }) confirmedAttendees: number;
+}
+
+export class RemindResultDto {
+  @ApiProperty() reminded: number;
+  @ApiPropertyOptional({ example: 'No pending guests' }) message?: string;
+}
+
+export class ContactDto {
+  @ApiProperty({ format: 'uuid' }) guestId: string;
+  @ApiProperty() name: string;
+  @ApiProperty({ type: String, nullable: true }) email: string | null;
+  @ApiProperty({ type: String, nullable: true }) phone: string | null;
+  @ApiProperty({ enum: [RsvpStatus.PENDING, RsvpStatus.YES, RsvpStatus.MAYBE] }) rsvpStatus: RsvpStatus;
 }
 
 // null clears email or phone; the service keeps at least one of them.

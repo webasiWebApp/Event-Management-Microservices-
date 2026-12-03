@@ -1,8 +1,10 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
-import { CreateGuestDto, HeadcountDto, UpdateGuestDto } from './guest.dto';
+import { In, Repository } from 'typeorm';
+import { GUEST_REMINDER_REQUESTED } from '../common/event-names';
+import { EventPublisherService } from '../common/event-publisher.service';
+import { ContactDto, CreateGuestDto, HeadcountDto, RemindResultDto, UpdateGuestDto } from './guest.dto';
 import { Guest } from './guest.entity';
 import { RsvpDto } from './invite.dto';
 import { RsvpStatus } from './rsvp-status.enum';
@@ -13,6 +15,7 @@ export class GuestsService {
   constructor(
     @InjectRepository(Guest) private readonly guests: Repository<Guest>,
     private readonly config: ConfigService,
+    private readonly publisher: EventPublisherService,
   ) {}
 
   // save() of an array is one transaction, so either all guests are added or none.
@@ -48,6 +51,25 @@ export class GuestsService {
       maybe: count(RsvpStatus.MAYBE),
       confirmedAttendees: Number(row(RsvpStatus.YES)?.size ?? 0),
     };
+  }
+
+  async remind(eventId: string): Promise<RemindResultDto> {
+    const pending = (await this.list(eventId)).filter((guest) => guest.rsvpStatus === RsvpStatus.PENDING);
+    if (!pending.length) return { reminded: 0, message: 'No pending guests' };
+    await this.publisher.publish(GUEST_REMINDER_REQUESTED, {
+      eventId,
+      guests: pending.map(({ id, name, email, phone, inviteLink }) => ({ guestId: id, name, email, phone, inviteLink })),
+    });
+    return { reminded: pending.length };
+  }
+
+  // Everyone who has not declined.
+  async contacts(eventId: string): Promise<ContactDto[]> {
+    const guests = await this.guests.find({
+      where: { eventId, rsvpStatus: In([RsvpStatus.PENDING, RsvpStatus.YES, RsvpStatus.MAYBE]) },
+      order: { createdAt: 'ASC', id: 'ASC' },
+    });
+    return guests.map(({ id, name, email, phone, rsvpStatus }) => ({ guestId: id, name, email, phone, rsvpStatus }));
   }
 
   async update(id: string, changes: UpdateGuestDto) {
