@@ -23,6 +23,16 @@ export class CreateGuestsDto {
   guests: CreateGuestDto[];
 }
 
+export class HeadcountDto {
+  @ApiProperty({ format: 'uuid' }) eventId: string;
+  @ApiProperty({ description: 'Number of guest records' }) totalInvited: number;
+  @ApiProperty() pending: number;
+  @ApiProperty() yes: number;
+  @ApiProperty() no: number;
+  @ApiProperty() maybe: number;
+  @ApiProperty({ description: 'Sum of partySize for guests who answered YES' }) confirmedAttendees: number;
+}
+
 // null clears email or phone; the service keeps at least one of them.
 export class UpdateGuestDto {
   @ApiPropertyOptional() @ValidateIf((_, value) => value !== undefined) @IsString() @IsNotEmpty() @MaxLength(200)

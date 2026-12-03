@@ -2,8 +2,9 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { CreateGuestDto, UpdateGuestDto } from './guest.dto';
+import { CreateGuestDto, HeadcountDto, UpdateGuestDto } from './guest.dto';
 import { Guest } from './guest.entity';
+import { RsvpStatus } from './rsvp-status.enum';
 
 // shortcut: nothing checks that the caller owns the event; ask booking-service before real use.
 @Injectable()
@@ -23,6 +24,29 @@ export class GuestsService {
     // id breaks ties: guests added in one request share a createdAt.
     const guests = await this.guests.find({ where: { eventId }, order: { createdAt: 'ASC', id: 'ASC' } });
     return guests.map((guest) => this.withLink(guest));
+  }
+
+  async headcount(eventId: string): Promise<HeadcountDto> {
+    const rows = await this.guests
+      .createQueryBuilder('guest')
+      .select('guest.rsvpStatus', 'status')
+      .addSelect('COUNT(*)', 'count')
+      .addSelect('SUM(guest.partySize)', 'size')
+      .where('guest.eventId = :eventId', { eventId })
+      .groupBy('guest.rsvpStatus')
+      .getRawMany<{ status: RsvpStatus; count: string; size: string }>();
+    // Statuses with no guests have no row; Postgres returns counts and sums as strings.
+    const row = (status: RsvpStatus) => rows.find((r) => r.status === status);
+    const count = (status: RsvpStatus) => Number(row(status)?.count ?? 0);
+    return {
+      eventId,
+      totalInvited: rows.reduce((total, r) => total + Number(r.count), 0),
+      pending: count(RsvpStatus.PENDING),
+      yes: count(RsvpStatus.YES),
+      no: count(RsvpStatus.NO),
+      maybe: count(RsvpStatus.MAYBE),
+      confirmedAttendees: Number(row(RsvpStatus.YES)?.size ?? 0),
+    };
   }
 
   async update(id: string, changes: UpdateGuestDto) {

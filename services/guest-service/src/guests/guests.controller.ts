@@ -2,7 +2,7 @@ import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, P
 import { ApiBody, ApiExtraModels, ApiOperation, ApiResponse, ApiTags, getSchemaPath } from '@nestjs/swagger';
 import { ApiUserHeaders } from '../common/api-user-headers.decorator';
 import { Role, Roles } from '../common/auth';
-import { CreateGuestDto, CreateGuestsDto, UpdateGuestDto } from './guest.dto';
+import { CreateGuestDto, CreateGuestsDto, HeadcountDto, UpdateGuestDto } from './guest.dto';
 import { GuestsService } from './guests.service';
 
 // Accept { guests: [...] }, a bare list or one guest, then validate all the same way.
@@ -39,6 +39,15 @@ export class GuestsController {
   @ApiResponse({ status: 200, description: 'Guests (empty list if there are none)' })
   list(@Param('eventId', ParseUUIDPipe) eventId: string) {
     return this.guests.list(eventId);
+  }
+
+  @Get('events/:eventId/headcount')
+  @Roles(Role.CLIENT, Role.PLANNER, Role.ADMIN)
+  @ApiOperation({ summary: 'RSVP counts and confirmed attendees for an event' })
+  @ApiResponse({ status: 200, type: HeadcountDto, description: 'All zeros if the event has no guests' })
+  @ApiResponse({ status: 400, description: 'eventId is not a UUID' })
+  headcount(@Param('eventId', ParseUUIDPipe) eventId: string) {
+    return this.guests.headcount(eventId);
   }
 
   @Patch(':guestId')

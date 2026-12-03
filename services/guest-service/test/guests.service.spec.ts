@@ -16,7 +16,15 @@ describe('GuestsService', () => {
     expect(repo.save).not.toHaveBeenCalled();
   });
 
-  it('gives 404 for a missing guest', async () => {
+  it('turns grouped rows into a headcount, with zeros for missing statuses', async () => {
+    const rows = [{ status: 'YES', count: '2', size: '5' }, { status: 'PENDING', count: '3', size: '3' }];
+    const builder: any = {};
+    for (const method of ['select', 'addSelect', 'where', 'groupBy']) builder[method] = () => builder;
+    builder.getRawMany = async () => rows;
+    expect(await make({ createQueryBuilder: () => builder }).headcount('e1')).toEqual({ eventId: 'e1', totalInvited: 5, pending: 3, yes: 2, no: 0, maybe: 0, confirmedAttendees: 5 });
+  });
+
+  it('gives 404 for a missing guest',async () => {
     const service = make({ findOneBy: async () => null, delete: async () => ({ affected: 0 }) });
     await expect(service.update('g1', {})).rejects.toMatchObject({ status: 404 });
     await expect(service.remove('g1')).rejects.toMatchObject({ status: 404 });
