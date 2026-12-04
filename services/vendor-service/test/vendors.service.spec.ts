@@ -75,4 +75,9 @@ describe('VendorsService', () => {
 
     await expect(service.review('missing', { action: ReviewAction.APPROVE })).rejects.toBeInstanceOf(NotFoundException);
   });
+  it("lists only the caller's own vendors, whatever their status", async () => {
+    vendorRepo.find.mockResolvedValue([]);
+    await service.findByOwner('user-1');
+    expect(vendorRepo.find).toHaveBeenCalledWith(expect.objectContaining({ where: { ownerUserId: 'user-1' } }));
+  });
 });

@@ -1,0 +1,56 @@
+@import 'tailwindcss';
+
+/* White, black and one red. Square corners everywhere; boxes carry a heavier bottom stroke. */
+@theme {
+  --color-surface: #ffffff;
+  --color-ink: #0a0a0a;
+  --color-signal: #e5231b;
+  --color-line: #dcdcd6;
+  --color-mute: #6b6b66;
+
+  --font-dot: 'Doto', ui-monospace, monospace;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-sans: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+
+  --radius-*: initial;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+  body {
+    @apply bg-surface font-sans text-ink antialiased;
+    /* Faint dot grid behind everything. */
+    background-image: radial-gradient(circle, #e4e4de 1px, transparent 1px);
+    background-size: 16px 16px;
+  }
+  ::selection {
+    @apply bg-signal text-surface;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-signal;
+  }
+}
+
+@layer components {
+  /* A box: thin stroke on three sides, heavy stroke at the bottom. */
+  .panel {
+    @apply border border-b-4 border-line border-b-ink bg-surface;
+  }
+  .label {
+    @apply font-mono text-[11px] uppercase tracking-[0.18em] text-mute;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 border border-b-[3px] border-ink px-4 py-2 font-mono text-xs uppercase tracking-[0.14em] transition-colors hover:bg-ink hover:text-surface active:translate-y-px disabled:pointer-events-none disabled:opacity-40;
+  }
+  .btn-signal {
+    @apply border-signal bg-signal text-surface hover:bg-ink hover:border-ink;
+  }
+  .btn-ghost {
+    @apply border-transparent border-b-transparent hover:bg-transparent hover:text-signal;
+  }
+  .field {
+    @apply w-full border border-b-2 border-line border-b-mute bg-surface px-3 py-2 font-mono text-sm text-ink placeholder:text-mute/60 focus:border-b-signal focus:outline-none;
+  }
+}
