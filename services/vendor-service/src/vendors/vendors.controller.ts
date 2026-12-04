@@ -19,6 +19,8 @@ export class VendorsController {
   @Patch(':id/packages/:packageId') @Roles('VENDOR') updatePackage(@Param('id') id: string, @Param('packageId') packageId: string, @CurrentUser() user: RequestUser, @Body() dto: UpdatePackageDto) { return this.vendors.updatePackage(id, packageId, user.id, dto); }
   @Delete(':id/packages/:packageId') @Roles('VENDOR') deletePackage(@Param('id') id: string, @Param('packageId') packageId: string, @CurrentUser() user: RequestUser) { return this.vendors.deletePackage(id, packageId, user.id); }
   @Post(':id/availability') @Roles('VENDOR') availability(@Param('id') id: string, @CurrentUser() user: RequestUser, @Body() dto: AvailabilityInputDto) { return this.vendors.upsertAvailability(id, user.id, dto); }
+  // Declared before ':id' so 'mine' is not read as a vendor id.
+  @Get('mine') @Roles('VENDOR') @ApiOperation({ summary: "The caller's own vendor profiles, any status" }) mine(@CurrentUser() user: RequestUser) { return this.vendors.findByOwner(user.id); }
   @Get() @ApiOperation({ summary: 'List approved vendors' }) list(@Query() query: VendorQueryDto) { return this.vendors.findApproved(query); }
   @Get('packages/:packageId') packageLookup(@Param('packageId') packageId: string) { return this.vendors.findPackage(packageId); }
   @Get(':id') get(@Param('id') id: string) { return this.vendors.findOne(id); }

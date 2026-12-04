@@ -51,6 +51,7 @@ export class VendorsService {
   }
   async findOne(id: string) { const v = await this.vendors.findOne({ where: { id }, relations: { packages: true, availability: true } }); if (!v) throw new NotFoundException('Vendor not found'); return v; }
   async findPackage(packageId: string) { const p = await this.packages.findOne({ where: { id: packageId }, relations: { vendor: true } }); if (!p) throw new NotFoundException('Package not found'); const { vendor, ...item } = p; return { ...item, vendorId: vendor.id, vendorStatus: vendor.status }; }
+  findByOwner(ownerUserId: string) { return this.vendors.find({ where: { ownerUserId }, relations: { packages: true, availability: true }, order: { createdAt: 'ASC' } }); }
   async findByStatus(status: VendorStatus = VendorStatus.PENDING) { return this.vendors.find({ where: { status }, relations: { packages: true } }); }
   async review(id: string, dto: ReviewVendorDto) {
     if ([ReviewAction.REJECT, ReviewAction.REQUEST_INFO].includes(dto.action) && !dto.note?.trim()) throw new BadRequestException('note is required for REJECT and REQUEST_INFO');
