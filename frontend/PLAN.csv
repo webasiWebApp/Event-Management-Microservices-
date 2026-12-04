@@ -1,0 +1,34 @@
+Phase,Phase name,Task,Area,Route / files,API endpoints,Depends on,Points,Owner,Status
+1,Foundation,Vite + React + TS + Tailwind scaffold; dev proxy /api/<service> to ports 3001-3005,Infra,frontend/vite.config.ts,-,-,2,Nishmika,Done
+1,Foundation,"Theme: black/white/red tokens, fonts, square corners, bottom-weighted strokes",Style,src/index.css,-,-,2,Nishmika,Done
+1,Foundation,"UI kit: PageHeader, Panel, Field, Status, Empty, ErrorNote, .btn/.field classes",Style,src/components/ui.tsx,-,-,3,Nishmika,Done
+1,Foundation,"api() client: role headers, JSON, error message parsing",Infra,src/lib/api.ts,all,-,2,Nishmika,Done
+1,Foundation,Role switcher (demo users) + layout with role-based nav,Screen,"src/lib/session.tsx, src/components/Layout.tsx",-,-,2,Nishmika,Done
+1,Foundation,Home service-health board; routes + placeholders for every phase,Screen,"src/pages/Home.tsx, src/App.tsx",GET /health (all),-,1,Nishmika,Done
+2,Vendors,Vendor directory with search/filters,Screen,/vendors,GET /vendors,Phase 1,3,Nishmika,Done
+2,Vendors,"Vendor detail: profile, packages, availability",Screen,/vendors/:id,GET /vendors/:id,Phase 1,3,Nishmika,Done
+2,Vendors,My business (VENDOR): create/edit profile; add/edit/delete packages,Screen,/vendor/profile,"POST /vendors, PATCH /vendors/:id, POST|PATCH|DELETE /vendors/:id/packages, GET /vendors/mine (added)",Phase 1,3,Nishmika,Done
+2,Vendors,Availability editor (VENDOR),Screen,/vendor/profile,POST /vendors/:id/availability,Phase 1,1,Nishmika,Done
+2,Vendors,Admin review queue: approve/reject with note,Screen,/admin/vendors,"GET /admin/vendors, PATCH /admin/vendors/:id/review",Phase 1,2,Nishmika,Done
+3,Events & bookings,Booking service: add GET /events (own events) and client bookings per event - no list endpoints exist yet,Backend,services/booking-service,"GET /events, GET /events/:id/bookings (new)",Booking service merged,3,Praveen,Todo
+3,Events & bookings,My events list + create event form (CLIENT/PLANNER),Screen,/events,"POST /events, GET /events",Backend task above,2,Praveen,Todo
+3,Events & bookings,"Event detail: edit event, its bookings, cancel a booking",Screen,/events/:id,"GET|PATCH /events/:id, PATCH /bookings/:id/cancel",Backend task above,2,Praveen,Todo
+3,Events & bookings,Request booking: pick vendor package + date from vendor page,Screen,"/vendors/:id, /events/:id",POST /events/:id/bookings,Phase 2 vendor detail,3,Praveen,Todo
+3,Events & bookings,Vendor booking inbox: accept/decline,Screen,/bookings,"GET /bookings, PATCH /bookings/:id/accept|decline",Booking service merged,2,Praveen,Todo
+4,Payments & inbox,Payments list (client own / admin all) with status,Screen,/payments,GET /payments,Payment service merged,2,Nishmika,Todo
+4,Payments & inbox,"Pay flow: pay, simulate failure, retry",Screen,/payments,POST /payments/:id/pay,Payment service merged,3,Nishmika,Todo
+4,Payments & inbox,Admin refund with reason,Screen,/payments,POST /payments/:id/refund,Payment service merged,2,Nishmika,Todo
+4,Payments & inbox,"Inbox: notifications newest first, mark read",Screen,/notifications,"GET /notifications, PATCH /notifications/:id/read",Notification service merged,2,Nishmika,Todo
+4,Payments & inbox,Unread count badge on Inbox nav (poll every 15s),Screen,src/components/Layout.tsx,GET /notifications,Inbox task,2,Nishmika,Todo
+4,Payments & inbox,"Show payment status next to accepted bookings, link to pay",Screen,/events/:id,GET /payments,Phase 3 event detail,1,Nishmika,Todo
+5,Guests,Guest list per event: add/edit/remove,Screen,/events/:id/guests,"POST|GET /guests/events/:eventId, PATCH|DELETE /guests/:guestId",Guest service merged,3,Praveen,Todo
+5,Guests,"Headcount panel (yes/no/pending, party size)",Screen,/events/:id/guests,GET /guests/events/:eventId/headcount,Guest list task,1,Praveen,Todo
+5,Guests,Send reminders; show guest contacts,Screen,/events/:id/guests,"POST /guests/events/:eventId/remind, GET .../contacts",Guest list task,2,Praveen,Todo
+5,Guests,"Public invitation page (no app chrome, no role headers)",Screen,/invite/:token,GET /invite/:token,Guest service merged,3,Praveen,Todo
+5,Guests,RSVP form: yes/no + party size,Screen,/invite/:token,POST /invite/:token/rsvp,Invitation page,2,Praveen,Todo
+5,Guests,Copy invite link button per guest,Screen,/events/:id/guests,-,Guest list task,1,Praveen,Todo
+6,Integration & delivery,Frontend Dockerfile (build + nginx) proxying /api/* to services; add to docker-compose,Infra,"frontend/Dockerfile, docker-compose.yml",-,Phases 2-5,3,Praveen,Todo
+6,Integration & delivery,Loading / error / empty states on every page,Screen,all pages,-,Phases 2-5,2,Praveen,Todo
+6,Integration & delivery,Mobile layout + keyboard/focus pass,Style,all pages,-,Phases 2-5,2,Praveen,Todo
+6,Integration & delivery,End-to-end demo run: approve vendor > book > accept > pay > inbox > invite > RSVP; fix what breaks,QA,-,all,Phases 2-5,3,Praveen,Todo
+6,Integration & delivery,"README: how to run the frontend, demo walkthrough, screenshots",Docs,README.MD,-,E2E run,2,Praveen,Todo
