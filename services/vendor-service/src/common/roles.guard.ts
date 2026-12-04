@@ -6,6 +6,8 @@ import { ROLES_KEY, UserRole } from './auth';
 export class RolesGuard implements CanActivate {
   constructor(private readonly reflector: Reflector) {}
   canActivate(context: ExecutionContext): boolean {
+    // Global guards also run on RabbitMQ handlers, which have no HTTP headers.
+    if (context.getType() !== 'http') return true;
     const request = context.switchToHttp().getRequest();
     const id = request.headers['x-user-id'];
     const role = request.headers['x-user-role'];
