@@ -4,8 +4,5 @@ dist/
 .DS_Store
 .idea/
 config.bat
-
-# Environment files
-.env
-.env.*
+.env*
 !.env.example
