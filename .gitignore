@@ -1,7 +1,8 @@
 node_modules/
 dist/
-.env
 *.log
 .DS_Store
 .idea/
-.vscode/
+config.bat
+.env*
+!.env.example
