@@ -1,7 +1,7 @@
 import { RabbitMQModule } from '@golevelup/nestjs-rabbitmq';
 import { Global, Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { EVENTS_EXCHANGE } from './event-names';
+import { EVENTS_EXCHANGE } from './events';
 import { EventPublisherService } from './event-publisher.service';
 
 @Global()

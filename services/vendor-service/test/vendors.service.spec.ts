@@ -1,6 +1,6 @@
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { ReviewAction } from '../src/admin/dto/review-vendor.dto';
-import { ROUTING_KEYS } from '../src/common/events';
+import { EventKeys } from '../src/common/events';
 import { AvailabilityStatus } from '../src/vendors/entities/availability.entity';
 import { VendorStatus } from '../src/vendors/entities/vendor.entity';
 import { VendorsService } from '../src/vendors/vendors.service';
@@ -59,7 +59,7 @@ describe('VendorsService', () => {
     const result = await service.review('vendor-1', { action: ReviewAction.APPROVE });
 
     expect(result.status).toBe(VendorStatus.APPROVED);
-    expect(publisher.publish).toHaveBeenCalledWith(ROUTING_KEYS.VENDOR_APPROVED, {
+    expect(publisher.publish).toHaveBeenCalledWith(EventKeys.VENDOR_APPROVED, {
       vendorId: 'vendor-1', ownerUserId: 'user-1', businessName: 'Bloom Events',
     });
   });

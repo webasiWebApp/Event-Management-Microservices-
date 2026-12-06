@@ -20,7 +20,7 @@ describe('booking rules', () => {
   it('takes price and vendor from the vendor service and publishes the request', async () => {
     reply(200, { vendorId: 'vendor-1', price: 2500, vendorStatus: 'APPROVED' });
     await expect(service.create('event-1', user, 'package-1')).resolves.toMatchObject({ price: 2500, vendorId: 'vendor-1', clientId: 'client-1' });
-    expect(publisher.publish).toHaveBeenCalledWith('booking.requested', expect.objectContaining({ bookingId: 'booking-1', date: '2027-03-15' }));
+    expect(publisher.publish).toHaveBeenCalledWith('booking.requested', expect.objectContaining({ bookingId: 'booking-1', bookingDate: '2027-03-15' }));
   });
 
   it.each([

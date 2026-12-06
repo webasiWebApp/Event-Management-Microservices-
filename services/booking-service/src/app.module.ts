@@ -6,7 +6,7 @@ import { Booking } from './bookings/booking.entity';
 import { BookingsController } from './bookings/bookings.controller';
 import { BookingsService } from './bookings/bookings.service';
 import { EventPublisherService } from './common/event-publisher.service';
-import { EVENT_EXCHANGE } from './common/events';
+import { EVENTS_EXCHANGE } from './common/events';
 import { EventEntity } from './events/event.entity';
 import { EventsController } from './events/events.controller';
 import { EventsService } from './events/events.service';
@@ -34,7 +34,7 @@ import { HealthController } from './health/health.controller';
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
         uri: config.get('RABBITMQ_URL', 'amqp://guest:guest@localhost:5672'),
-        exchanges: [{ name: EVENT_EXCHANGE, type: 'topic', options: { durable: true } }],
+        exchanges: [{ name: EVENTS_EXCHANGE, type: 'topic', options: { durable: true } }],
         connectionInitOptions: { wait: false },
       }),
     }),

@@ -2,7 +2,7 @@ import { BadRequestException, Injectable, Logger, NotFoundException } from '@nes
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
-import { GUEST_REMINDER_REQUESTED } from '../common/event-names';
+import { EventKeys } from '../common/events';
 import { EventPublisherService } from '../common/event-publisher.service';
 import { ContactDto, CreateGuestDto, HeadcountDto, RemindResultDto, UpdateGuestDto } from './guest.dto';
 import { Guest } from './guest.entity';
@@ -60,7 +60,7 @@ export class GuestsService {
   async remind(eventId: string): Promise<RemindResultDto> {
     const pending = (await this.list(eventId)).filter((guest) => guest.rsvpStatus === RsvpStatus.PENDING);
     if (!pending.length) return { reminded: 0, message: 'No pending guests' };
-    await this.publisher.publish(GUEST_REMINDER_REQUESTED, {
+    await this.publisher.publish(EventKeys.GUEST_REMINDER_REQUESTED, {
       eventId,
       guests: pending.map(({ id, name, email, phone, inviteLink }) => ({ guestId: id, name, email, phone, inviteLink })),
     });

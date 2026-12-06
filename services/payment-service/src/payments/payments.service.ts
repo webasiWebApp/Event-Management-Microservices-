@@ -2,7 +2,7 @@ import { ConflictException, ForbiddenException, Injectable, Logger, NotFoundExce
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import { RequestUser } from '../common/auth';
-import { BookingAcceptedEvent, BookingCancelledEvent, ROUTING_KEYS } from '../common/events';
+import { BookingEventPayload, EventKeys } from '../common/events';
 import { EventPublisherService } from '../messaging/event-publisher.service';
 import { PayDto } from './dto/pay.dto';
 import { PaymentQueryDto } from './dto/payment-query.dto';
@@ -14,7 +14,7 @@ export class PaymentsService {
   private readonly logger = new Logger(PaymentsService.name);
   constructor(@InjectRepository(Payment) private readonly payments: Repository<Payment>, private readonly events: EventPublisherService) {}
 
-  async createFromBooking(event: BookingAcceptedEvent) {
+  async createFromBooking(event: BookingEventPayload) {
     const existing = await this.payments.findOneBy({ bookingId: event.bookingId });
     if (existing) return existing;
     const { bookingId, eventId, clientId, vendorId, packageId, price } = event;
@@ -39,11 +39,11 @@ export class PaymentsService {
     // Mock gateway: no card data is collected; the client chooses the outcome.
     if (dto.simulateFailure) {
       const saved = await this.transition(payment, [PaymentStatus.PENDING, PaymentStatus.FAILED], { status: PaymentStatus.FAILED, failureReason: 'Mock gateway declined the payment' });
-      await this.events.publish(ROUTING_KEYS.PAYMENT_FAILED, { ...this.payload(saved), reason: saved.failureReason });
+      await this.events.publish(EventKeys.PAYMENT_FAILED, { ...this.payload(saved), reason: saved.failureReason });
       return saved;
     }
     const saved = await this.transition(payment, [PaymentStatus.PENDING, PaymentStatus.FAILED], { status: PaymentStatus.COMPLETED, failureReason: null, paidAt: new Date() });
-    await this.events.publish(ROUTING_KEYS.PAYMENT_COMPLETED, this.payload(saved));
+    await this.events.publish(EventKeys.PAYMENT_COMPLETED, this.payload(saved));
     return saved;
   }
 
@@ -53,7 +53,7 @@ export class PaymentsService {
     return this.refundPayment(payment, dto.reason.trim());
   }
 
-  async handleBookingCancelled(event: BookingCancelledEvent) {
+  async handleBookingCancelled(event: BookingEventPayload) {
     const payment = await this.payments.findOneBy({ bookingId: event.bookingId });
     // Cancel can overtake accept (separate queues): record it so the later accept becomes a no-op.
     if (!payment) {
@@ -68,7 +68,7 @@ export class PaymentsService {
 
   private async refundPayment(payment: Payment, reason: string) {
     const saved = await this.transition(payment, [PaymentStatus.COMPLETED], { status: PaymentStatus.REFUNDED, refundReason: reason, refundedAt: new Date() });
-    await this.events.publish(ROUTING_KEYS.PAYMENT_REFUNDED, { ...this.payload(saved), reason });
+    await this.events.publish(EventKeys.PAYMENT_REFUNDED, { ...this.payload(saved), reason });
     return saved;
   }
 

@@ -2,12 +2,12 @@ import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
 import { RefundDto } from '../src/payments/dto/refund.dto';
-import { ROUTING_KEYS } from '../src/common/events';
+import { EventKeys } from '../src/common/events';
 import { PaymentStatus } from '../src/payments/entities/payment.entity';
 import { PaymentsService } from '../src/payments/payments.service';
 
 const client = { id: 'client-1', role: 'CLIENT' as const };
-const booking = { bookingId: 'booking-1', eventId: 'event-1', vendorId: 'vendor-1', clientId: 'client-1', packageId: 'package-1', price: '25000.00', date: '2027-03-15' };
+const booking = { bookingId: 'booking-1', eventId: 'event-1', vendorId: 'vendor-1', clientId: 'client-1', packageId: 'package-1', price: 25000, bookingDate: '2027-03-15' };
 const payment = (status: PaymentStatus) => ({ id: 'payment-1', bookingId: 'booking-1', clientId: 'client-1', vendorId: 'vendor-1', amount: 25000, currency: 'LKR', status });
 
 describe('PaymentsService', () => {
@@ -37,7 +37,7 @@ describe('PaymentsService', () => {
     repo.findOneBy.mockResolvedValue(payment(PaymentStatus.PENDING));
     const result = await service.pay('payment-1', client, {});
     expect(result.status).toBe(PaymentStatus.COMPLETED);
-    expect(publisher.publish).toHaveBeenCalledWith(ROUTING_KEYS.PAYMENT_COMPLETED, {
+    expect(publisher.publish).toHaveBeenCalledWith(EventKeys.PAYMENT_COMPLETED, {
       paymentId: 'payment-1', bookingId: 'booking-1', clientId: 'client-1', vendorId: 'vendor-1', amount: 25000, currency: 'LKR',
     });
   });
@@ -46,7 +46,7 @@ describe('PaymentsService', () => {
     repo.findOneBy.mockResolvedValue(payment(PaymentStatus.PENDING));
     const result = await service.pay('payment-1', client, { simulateFailure: true });
     expect(result.status).toBe(PaymentStatus.FAILED);
-    expect(publisher.publish).toHaveBeenCalledWith(ROUTING_KEYS.PAYMENT_FAILED, expect.objectContaining({ reason: expect.any(String) }));
+    expect(publisher.publish).toHaveBeenCalledWith(EventKeys.PAYMENT_FAILED, expect.objectContaining({ reason: expect.any(String) }));
   });
 
   it('allows retrying a failed payment', async () => {
@@ -70,7 +70,7 @@ describe('PaymentsService', () => {
     repo.findOneBy.mockResolvedValue(payment(PaymentStatus.COMPLETED));
     const result = await service.refund('payment-1', { reason: 'Vendor unavailable' });
     expect(result.status).toBe(PaymentStatus.REFUNDED);
-    expect(publisher.publish).toHaveBeenCalledWith(ROUTING_KEYS.PAYMENT_REFUNDED, expect.objectContaining({ reason: 'Vendor unavailable' }));
+    expect(publisher.publish).toHaveBeenCalledWith(EventKeys.PAYMENT_REFUNDED, expect.objectContaining({ reason: 'Vendor unavailable' }));
 
     repo.findOneBy.mockResolvedValue(payment(PaymentStatus.PENDING));
     repo.update.mockResolvedValue({ affected: 0 });
@@ -86,7 +86,7 @@ describe('PaymentsService', () => {
   it('refunds a completed payment when the booking is cancelled', async () => {
     repo.findOneBy.mockResolvedValue(payment(PaymentStatus.COMPLETED));
     expect((await service.handleBookingCancelled(booking)).status).toBe(PaymentStatus.REFUNDED);
-    expect(publisher.publish).toHaveBeenCalledWith(ROUTING_KEYS.PAYMENT_REFUNDED, expect.objectContaining({ reason: 'Booking cancelled' }));
+    expect(publisher.publish).toHaveBeenCalledWith(EventKeys.PAYMENT_REFUNDED, expect.objectContaining({ reason: 'Booking cancelled' }));
   });
 
   it('only lets one of two concurrent pay requests complete the payment', async () => {

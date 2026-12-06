@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { AmqpConnection } from '@golevelup/nestjs-rabbitmq';
-import { EVENT_EXCHANGE } from '../common/events';
+import { EVENTS_EXCHANGE } from '../common/events';
 
 @Injectable()
 export class EventPublisherService {
@@ -8,6 +8,6 @@ export class EventPublisherService {
   constructor(private readonly amqp: AmqpConnection) {}
   async publish(routingKey: string, payload: unknown): Promise<void> {
     this.logger.log(`Publishing ${routingKey}`);
-    await this.amqp.publish(EVENT_EXCHANGE, routingKey, payload);
+    await this.amqp.publish(EVENTS_EXCHANGE, routingKey, payload);
   }
 }

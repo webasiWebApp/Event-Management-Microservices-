@@ -4,7 +4,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import { RequestUser } from '../common/auth';
 import { EventPublisherService } from '../common/event-publisher.service';
-import { ROUTING_KEYS } from '../common/events';
+import { BookingEventPayload, EventKeys } from '../common/events';
 import { EventsService } from '../events/events.service';
 import { ACTIVE_STATUSES, Booking, BookingStatus } from './booking.entity';
 
@@ -30,7 +30,7 @@ export class BookingsService {
       if (error?.code === '23505') throw new ConflictException('This package is already booked for this event');
       throw error;
     }
-    this.publish(ROUTING_KEYS.BOOKING_REQUESTED, booking, event.date);
+    this.publish(EventKeys.BOOKING_REQUESTED, booking, event.date);
     return booking;
   }
 
@@ -42,17 +42,17 @@ export class BookingsService {
   }
 
   accept(id: string, user: RequestUser) {
-    return this.answer(id, user, BookingStatus.ACCEPTED, ROUTING_KEYS.BOOKING_ACCEPTED);
+    return this.answer(id, user, BookingStatus.ACCEPTED, EventKeys.BOOKING_ACCEPTED);
   }
 
   decline(id: string, user: RequestUser) {
-    return this.answer(id, user, BookingStatus.DECLINED, ROUTING_KEYS.BOOKING_DECLINED);
+    return this.answer(id, user, BookingStatus.DECLINED, EventKeys.BOOKING_DECLINED);
   }
 
   async cancel(id: string, user: RequestUser) {
     const booking = await this.find(id);
     if (booking.clientId !== user.id) throw new ForbiddenException('This is not your booking');
-    return this.transition(id, ACTIVE_STATUSES, BookingStatus.CANCELLED, ROUTING_KEYS.BOOKING_CANCELLED);
+    return this.transition(id, ACTIVE_STATUSES, BookingStatus.CANCELLED, EventKeys.BOOKING_CANCELLED);
   }
 
   private async answer(id: string, user: RequestUser, to: BookingStatus, routingKey: string) {
@@ -100,6 +100,7 @@ export class BookingsService {
 
   private publish(routingKey: string, booking: Omit<Booking, 'event'>, date: string) {
     const { id: bookingId, eventId, vendorId, clientId, packageId, price } = booking;
-    this.publisher.publish(routingKey, { bookingId, eventId, vendorId, clientId, packageId, price, date });
+    const payload: BookingEventPayload = { bookingId, eventId, vendorId, clientId, packageId, price, bookingDate: date };
+    this.publisher.publish(routingKey, payload);
   }
 }

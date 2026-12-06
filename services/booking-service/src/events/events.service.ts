@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ACTIVE_STATUSES } from '../bookings/booking.entity';
 import { EventPublisherService } from '../common/event-publisher.service';
-import { ROUTING_KEYS } from '../common/events';
+import { EventKeys } from '../common/events';
 import { CreateEventDto, UpdateEventDto } from './create-event.dto';
 import { EventEntity } from './event.entity';
 
@@ -36,7 +36,7 @@ export class EventsService {
     const updated = await this.findOwned(id, ownerUserId);
     // budget is left out: it is the client's private figure
     const { type, date, location, expectedGuests } = updated;
-    this.publisher.publish(ROUTING_KEYS.EVENT_UPDATED, { eventId: id, clientId: ownerUserId, type, date, location, expectedGuests });
+    this.publisher.publish(EventKeys.EVENT_UPDATED, { eventId: id, clientId: ownerUserId, type, date, location, expectedGuests });
     return updated;
   }
 }

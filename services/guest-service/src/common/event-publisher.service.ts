@@ -1,6 +1,6 @@
 import { AmqpConnection } from '@golevelup/nestjs-rabbitmq';
 import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
-import { EVENTS_EXCHANGE } from './event-names';
+import { EVENTS_EXCHANGE } from './events';
 
 @Injectable()
 export class EventPublisherService {

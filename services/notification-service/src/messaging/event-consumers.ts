@@ -1,13 +1,13 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { RabbitSubscribe } from '@golevelup/nestjs-rabbitmq';
 import {
-  BookingEvent, EVENT_EXCHANGE, EventUpdatedEvent, GuestInvitedEvent, GuestReminderRequestedEvent, GuestRsvpReceivedEvent,
-  PaymentEvent, ROUTING_KEYS, VendorApprovedEvent,
+  BookingEventPayload, EVENTS_EXCHANGE, EventUpdatedEvent, GuestInvitedEvent, GuestReminderRequestedEvent, GuestRsvpReceivedEvent,
+  PaymentEvent, EventKeys, VendorApprovedEvent,
 } from '../common/events';
 import { NotificationsService } from '../notifications/notifications.service';
 
 // One durable queue per routing key, so each message reaches the handler written for it.
-const on = (routingKey: string) => ({ exchange: EVENT_EXCHANGE, routingKey, queue: `notification-service.${routingKey}`, queueOptions: { durable: true } });
+const on = (routingKey: string) => ({ exchange: EVENTS_EXCHANGE, routingKey, queue: `notification-service.${routingKey}`, queueOptions: { durable: true } });
 
 @Injectable()
 export class EventConsumers {
@@ -16,20 +16,20 @@ export class EventConsumers {
 
   private consumed(routingKey: string) { this.logger.log(`Consumed ${routingKey}`); }
 
-  @RabbitSubscribe(on(ROUTING_KEYS.VENDOR_APPROVED)) async vendorApproved(e: VendorApprovedEvent) { this.consumed(ROUTING_KEYS.VENDOR_APPROVED); await this.notifications.onVendorReviewed(ROUTING_KEYS.VENDOR_APPROVED, e); }
-  @RabbitSubscribe(on(ROUTING_KEYS.VENDOR_REJECTED)) async vendorRejected(e: VendorApprovedEvent) { this.consumed(ROUTING_KEYS.VENDOR_REJECTED); await this.notifications.onVendorReviewed(ROUTING_KEYS.VENDOR_REJECTED, e); }
+  @RabbitSubscribe(on(EventKeys.VENDOR_APPROVED)) async vendorApproved(e: VendorApprovedEvent) { this.consumed(EventKeys.VENDOR_APPROVED); await this.notifications.onVendorReviewed(EventKeys.VENDOR_APPROVED, e); }
+  @RabbitSubscribe(on(EventKeys.VENDOR_REJECTED)) async vendorRejected(e: VendorApprovedEvent) { this.consumed(EventKeys.VENDOR_REJECTED); await this.notifications.onVendorReviewed(EventKeys.VENDOR_REJECTED, e); }
 
-  @RabbitSubscribe(on(ROUTING_KEYS.BOOKING_REQUESTED)) async bookingRequested(e: BookingEvent) { this.consumed(ROUTING_KEYS.BOOKING_REQUESTED); await this.notifications.onBooking(ROUTING_KEYS.BOOKING_REQUESTED, e); }
-  @RabbitSubscribe(on(ROUTING_KEYS.BOOKING_ACCEPTED)) async bookingAccepted(e: BookingEvent) { this.consumed(ROUTING_KEYS.BOOKING_ACCEPTED); await this.notifications.onBooking(ROUTING_KEYS.BOOKING_ACCEPTED, e); }
-  @RabbitSubscribe(on(ROUTING_KEYS.BOOKING_DECLINED)) async bookingDeclined(e: BookingEvent) { this.consumed(ROUTING_KEYS.BOOKING_DECLINED); await this.notifications.onBooking(ROUTING_KEYS.BOOKING_DECLINED, e); }
-  @RabbitSubscribe(on(ROUTING_KEYS.BOOKING_CANCELLED)) async bookingCancelled(e: BookingEvent) { this.consumed(ROUTING_KEYS.BOOKING_CANCELLED); await this.notifications.onBooking(ROUTING_KEYS.BOOKING_CANCELLED, e); }
-  @RabbitSubscribe(on(ROUTING_KEYS.EVENT_UPDATED)) async eventUpdated(e: EventUpdatedEvent) { this.consumed(ROUTING_KEYS.EVENT_UPDATED); await this.notifications.onEventUpdated(e); }
+  @RabbitSubscribe(on(EventKeys.BOOKING_REQUESTED)) async bookingRequested(e: BookingEventPayload) { this.consumed(EventKeys.BOOKING_REQUESTED); await this.notifications.onBooking(EventKeys.BOOKING_REQUESTED, e); }
+  @RabbitSubscribe(on(EventKeys.BOOKING_ACCEPTED)) async bookingAccepted(e: BookingEventPayload) { this.consumed(EventKeys.BOOKING_ACCEPTED); await this.notifications.onBooking(EventKeys.BOOKING_ACCEPTED, e); }
+  @RabbitSubscribe(on(EventKeys.BOOKING_DECLINED)) async bookingDeclined(e: BookingEventPayload) { this.consumed(EventKeys.BOOKING_DECLINED); await this.notifications.onBooking(EventKeys.BOOKING_DECLINED, e); }
+  @RabbitSubscribe(on(EventKeys.BOOKING_CANCELLED)) async bookingCancelled(e: BookingEventPayload) { this.consumed(EventKeys.BOOKING_CANCELLED); await this.notifications.onBooking(EventKeys.BOOKING_CANCELLED, e); }
+  @RabbitSubscribe(on(EventKeys.EVENT_UPDATED)) async eventUpdated(e: EventUpdatedEvent) { this.consumed(EventKeys.EVENT_UPDATED); await this.notifications.onEventUpdated(e); }
 
-  @RabbitSubscribe(on(ROUTING_KEYS.PAYMENT_COMPLETED)) async paymentCompleted(e: PaymentEvent) { this.consumed(ROUTING_KEYS.PAYMENT_COMPLETED); await this.notifications.onPayment(ROUTING_KEYS.PAYMENT_COMPLETED, e); }
-  @RabbitSubscribe(on(ROUTING_KEYS.PAYMENT_FAILED)) async paymentFailed(e: PaymentEvent) { this.consumed(ROUTING_KEYS.PAYMENT_FAILED); await this.notifications.onPayment(ROUTING_KEYS.PAYMENT_FAILED, e); }
-  @RabbitSubscribe(on(ROUTING_KEYS.PAYMENT_REFUNDED)) async paymentRefunded(e: PaymentEvent) { this.consumed(ROUTING_KEYS.PAYMENT_REFUNDED); await this.notifications.onPayment(ROUTING_KEYS.PAYMENT_REFUNDED, e); }
+  @RabbitSubscribe(on(EventKeys.PAYMENT_COMPLETED)) async paymentCompleted(e: PaymentEvent) { this.consumed(EventKeys.PAYMENT_COMPLETED); await this.notifications.onPayment(EventKeys.PAYMENT_COMPLETED, e); }
+  @RabbitSubscribe(on(EventKeys.PAYMENT_FAILED)) async paymentFailed(e: PaymentEvent) { this.consumed(EventKeys.PAYMENT_FAILED); await this.notifications.onPayment(EventKeys.PAYMENT_FAILED, e); }
+  @RabbitSubscribe(on(EventKeys.PAYMENT_REFUNDED)) async paymentRefunded(e: PaymentEvent) { this.consumed(EventKeys.PAYMENT_REFUNDED); await this.notifications.onPayment(EventKeys.PAYMENT_REFUNDED, e); }
 
-  @RabbitSubscribe(on(ROUTING_KEYS.GUEST_INVITED)) async guestInvited(e: GuestInvitedEvent) { this.consumed(ROUTING_KEYS.GUEST_INVITED); await this.notifications.onGuestInvited(e); }
-  @RabbitSubscribe(on(ROUTING_KEYS.GUEST_REMINDER_REQUESTED)) async guestReminder(e: GuestReminderRequestedEvent) { this.consumed(ROUTING_KEYS.GUEST_REMINDER_REQUESTED); await this.notifications.onGuestReminder(e); }
-  @RabbitSubscribe(on(ROUTING_KEYS.GUEST_RSVP_RECEIVED)) async guestRsvp(e: GuestRsvpReceivedEvent) { this.consumed(ROUTING_KEYS.GUEST_RSVP_RECEIVED); await this.notifications.onGuestRsvp(e); }
+  @RabbitSubscribe(on(EventKeys.GUEST_INVITED)) async guestInvited(e: GuestInvitedEvent) { this.consumed(EventKeys.GUEST_INVITED); await this.notifications.onGuestInvited(e); }
+  @RabbitSubscribe(on(EventKeys.GUEST_REMINDER_REQUESTED)) async guestReminder(e: GuestReminderRequestedEvent) { this.consumed(EventKeys.GUEST_REMINDER_REQUESTED); await this.notifications.onGuestReminder(e); }
+  @RabbitSubscribe(on(EventKeys.GUEST_RSVP_RECEIVED)) async guestRsvp(e: GuestRsvpReceivedEvent) { this.consumed(EventKeys.GUEST_RSVP_RECEIVED); await this.notifications.onGuestRsvp(e); }
 }

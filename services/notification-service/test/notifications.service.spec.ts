@@ -1,8 +1,8 @@
 import { ForbiddenException } from '@nestjs/common';
-import { ROUTING_KEYS } from '../src/common/events';
+import { EventKeys } from '../src/common/events';
 import { NotificationsService } from '../src/notifications/notifications.service';
 
-const booking = { bookingId: 'booking-1', eventId: 'event-1', vendorId: 'vendor-1', clientId: 'client-1', packageId: 'package-1', price: 25000, date: '2027-03-15' };
+const booking = { bookingId: 'booking-1', eventId: 'event-1', vendorId: 'vendor-1', clientId: 'client-1', packageId: 'package-1', price: 25000, bookingDate: '2027-03-15' };
 
 describe('NotificationsService', () => {
   let service: NotificationsService;
@@ -19,30 +19,30 @@ describe('NotificationsService', () => {
   });
 
   it('remembers the vendor owner and tells them about the review, with the note', async () => {
-    await service.onVendorReviewed(ROUTING_KEYS.VENDOR_REJECTED, { vendorId: 'vendor-1', ownerUserId: 'vendor-user-1', businessName: 'Bloom', note: 'Add photos' });
+    await service.onVendorReviewed(EventKeys.VENDOR_REJECTED, { vendorId: 'vendor-1', ownerUserId: 'vendor-user-1', businessName: 'Bloom', note: 'Add photos' });
     expect(vendorOwners.save).toHaveBeenCalledWith({ vendorId: 'vendor-1', ownerUserId: 'vendor-user-1' });
     expect(sent()).toEqual([expect.objectContaining({ recipientUserId: 'vendor-user-1', message: expect.stringContaining('rejected. Note: Add photos') })]);
   });
 
   it('sends a booking request to the vendor owner, not the vendor id', async () => {
-    await service.onBooking(ROUTING_KEYS.BOOKING_REQUESTED, booking);
+    await service.onBooking(EventKeys.BOOKING_REQUESTED, booking);
     expect(sent()).toEqual([expect.objectContaining({ type: 'booking.requested', recipientUserId: 'vendor-user-1' })]);
     expect(eventOwners.save).toHaveBeenCalledWith({ eventId: 'event-1', clientId: 'client-1' });
   });
 
   it('skips the vendor notification when the owner is unknown', async () => {
     vendorOwners.findOneBy.mockResolvedValue(null);
-    await service.onBooking(ROUTING_KEYS.BOOKING_REQUESTED, booking);
+    await service.onBooking(EventKeys.BOOKING_REQUESTED, booking);
     expect(notifications.save).not.toHaveBeenCalled();
   });
 
   it('notifies both the client and the vendor owner when a booking is cancelled', async () => {
-    await service.onBooking(ROUTING_KEYS.BOOKING_CANCELLED, booking);
+    await service.onBooking(EventKeys.BOOKING_CANCELLED, booking);
     expect(sent().map((n: any) => n.recipientUserId)).toEqual(['client-1', 'vendor-user-1']);
   });
 
   it('tells the client about a failed payment, with the reason', async () => {
-    await service.onPayment(ROUTING_KEYS.PAYMENT_FAILED, { paymentId: 'p', bookingId: 'b', clientId: 'client-1', vendorId: 'v', amount: 25000, currency: 'LKR', reason: 'Declined' });
+    await service.onPayment(EventKeys.PAYMENT_FAILED, { paymentId: 'p', bookingId: 'b', clientId: 'client-1', vendorId: 'v', amount: 25000, currency: 'LKR', reason: 'Declined' });
     expect(sent()).toEqual([expect.objectContaining({ recipientUserId: 'client-1', message: 'Your payment of 25000 LKR failed: Declined. You can try again.' })]);
   });
 

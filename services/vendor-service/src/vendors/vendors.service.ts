@@ -2,7 +2,7 @@ import { Injectable, NotFoundException, ForbiddenException, BadRequestException 
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ReviewAction, ReviewVendorDto } from '../admin/dto/review-vendor.dto';
-import { ROUTING_KEYS } from '../common/events';
+import { EventKeys } from '../common/events';
 import { EventPublisherService } from '../messaging/event-publisher.service';
 import { Availability, AvailabilityStatus } from './entities/availability.entity';
 import { Package } from './entities/package.entity';
@@ -58,7 +58,7 @@ export class VendorsService {
     const vendor = await this.vendors.findOneBy({ id }); if (!vendor) throw new NotFoundException('Vendor not found');
     vendor.status = dto.action === ReviewAction.APPROVE ? VendorStatus.APPROVED : dto.action === ReviewAction.REJECT ? VendorStatus.REJECTED : VendorStatus.INFO_REQUESTED;
     vendor.reviewNote = dto.note?.trim() || null; const saved = await this.vendors.save(vendor);
-    if (dto.action === ReviewAction.APPROVE || dto.action === ReviewAction.REJECT) await this.events.publish(dto.action === ReviewAction.APPROVE ? ROUTING_KEYS.VENDOR_APPROVED : ROUTING_KEYS.VENDOR_REJECTED, { vendorId: saved.id, ownerUserId: saved.ownerUserId, businessName: saved.businessName, ...(saved.reviewNote ? { note: saved.reviewNote } : {}) });
+    if (dto.action === ReviewAction.APPROVE || dto.action === ReviewAction.REJECT) await this.events.publish(dto.action === ReviewAction.APPROVE ? EventKeys.VENDOR_APPROVED : EventKeys.VENDOR_REJECTED, { vendorId: saved.id, ownerUserId: saved.ownerUserId, businessName: saved.businessName, ...(saved.reviewNote ? { note: saved.reviewNote } : {}) });
     return saved;
   }
 }
