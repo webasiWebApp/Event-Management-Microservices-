@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import { RequestUser } from '../common/auth';
 import { BookingEventPayload, EventKeys } from '../common/events';
-import { EventPublisherService } from '../messaging/event-publisher.service';
+import { MessagingService } from '../messaging/messaging.service';
 import { PayDto } from './dto/pay.dto';
 import { PaymentQueryDto } from './dto/payment-query.dto';
 import { RefundDto } from './dto/refund.dto';
@@ -12,7 +12,7 @@ import { Payment, PaymentStatus } from './entities/payment.entity';
 @Injectable()
 export class PaymentsService {
   private readonly logger = new Logger(PaymentsService.name);
-  constructor(@InjectRepository(Payment) private readonly payments: Repository<Payment>, private readonly events: EventPublisherService) {}
+  constructor(@InjectRepository(Payment) private readonly payments: Repository<Payment>, private readonly events: MessagingService) {}
 
   async createFromBooking(event: BookingEventPayload) {
     const existing = await this.payments.findOneBy({ bookingId: event.bookingId });

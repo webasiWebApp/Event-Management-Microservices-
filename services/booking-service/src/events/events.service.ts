@@ -2,8 +2,8 @@ import { ConflictException, ForbiddenException, Injectable, NotFoundException } 
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ACTIVE_STATUSES } from '../bookings/booking.entity';
-import { EventPublisherService } from '../common/event-publisher.service';
-import { EventKeys } from '../common/events';
+import { EventKeys, EventUpdatedEvent } from '../common/events';
+import { MessagingService } from '../messaging/messaging.service';
 import { CreateEventDto, UpdateEventDto } from './create-event.dto';
 import { EventEntity } from './event.entity';
 
@@ -11,7 +11,7 @@ import { EventEntity } from './event.entity';
 export class EventsService {
   constructor(
     @InjectRepository(EventEntity) private readonly events: Repository<EventEntity>,
-    private readonly publisher: EventPublisherService,
+    private readonly messaging: MessagingService,
   ) {}
 
   create(ownerUserId: string, dto: CreateEventDto) {
@@ -36,7 +36,7 @@ export class EventsService {
     const updated = await this.findOwned(id, ownerUserId);
     // budget is left out: it is the client's private figure
     const { type, date, location, expectedGuests } = updated;
-    this.publisher.publish(EventKeys.EVENT_UPDATED, { eventId: id, clientId: ownerUserId, type, date, location, expectedGuests });
+    await this.messaging.publish(EventKeys.EVENT_UPDATED, { eventId: id, clientId: ownerUserId, type, date, location, expectedGuests } satisfies EventUpdatedEvent);
     return updated;
   }
 }

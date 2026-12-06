@@ -33,6 +33,40 @@ export class NotificationsService {
 
   // ---- Events ----
 
+  async createFromEvent(key: string, payload: any): Promise<void> {
+    switch (key) {
+      case EventKeys.VENDOR_APPROVED:
+      case EventKeys.VENDOR_REJECTED:
+        await this.onVendorReviewed(key, payload);
+        break;
+      case EventKeys.BOOKING_REQUESTED:
+      case EventKeys.BOOKING_ACCEPTED:
+      case EventKeys.BOOKING_DECLINED:
+      case EventKeys.BOOKING_CANCELLED:
+        await this.onBooking(key, payload);
+        break;
+      case EventKeys.EVENT_UPDATED:
+        await this.onEventUpdated(payload);
+        break;
+      case EventKeys.PAYMENT_COMPLETED:
+      case EventKeys.PAYMENT_FAILED:
+      case EventKeys.PAYMENT_REFUNDED:
+        await this.onPayment(key, payload);
+        break;
+      case EventKeys.GUEST_INVITED:
+        await this.onGuestInvited(payload);
+        break;
+      case EventKeys.GUEST_REMINDER_REQUESTED:
+        await this.onGuestReminder(payload);
+        break;
+      case EventKeys.GUEST_RSVP_RECEIVED:
+        await this.onGuestRsvp(payload);
+        break;
+      default:
+        this.logger.warn(`No notification for ${key}`);
+    }
+  }
+
   async onVendorReviewed(routingKey: string, event: VendorApprovedEvent) {
     await this.vendorOwners.save({ vendorId: event.vendorId, ownerUserId: event.ownerUserId });
     const outcome = routingKey === EventKeys.VENDOR_APPROVED ? 'approved' : 'rejected';

@@ -3,8 +3,8 @@ import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import { RequestUser } from '../common/auth';
-import { EventPublisherService } from '../common/event-publisher.service';
 import { BookingEventPayload, EventKeys } from '../common/events';
+import { MessagingService } from '../messaging/messaging.service';
 import { EventsService } from '../events/events.service';
 import { ACTIVE_STATUSES, Booking, BookingStatus } from './booking.entity';
 
@@ -16,7 +16,7 @@ export class BookingsService {
     @InjectRepository(Booking) private readonly bookings: Repository<Booking>,
     private readonly events: EventsService,
     private readonly config: ConfigService,
-    private readonly publisher: EventPublisherService,
+    private readonly messaging: MessagingService,
   ) {}
 
   async create(eventId: string, user: RequestUser, packageId: string) {
@@ -30,7 +30,7 @@ export class BookingsService {
       if (error?.code === '23505') throw new ConflictException('This package is already booked for this event');
       throw error;
     }
-    this.publish(EventKeys.BOOKING_REQUESTED, booking, event.date);
+    await this.publish(EventKeys.BOOKING_REQUESTED, booking, event.date);
     return booking;
   }
 
@@ -72,7 +72,7 @@ export class BookingsService {
     const { affected } = await this.bookings.update({ id, status: In(from) }, { status: to });
     if (!affected) throw new ConflictException(`Booking cannot become ${to} from its current status`);
     const { event, ...booking } = await this.find(id);
-    this.publish(routingKey, booking, event.date);
+    await this.publish(routingKey, booking, event.date);
     return booking;
   }
 
@@ -98,9 +98,16 @@ export class BookingsService {
     }
   }
 
-  private publish(routingKey: string, booking: Omit<Booking, 'event'>, date: string) {
-    const { id: bookingId, eventId, vendorId, clientId, packageId, price } = booking;
-    const payload: BookingEventPayload = { bookingId, eventId, vendorId, clientId, packageId, price, bookingDate: date };
-    this.publisher.publish(routingKey, payload);
+  // Called only after the database write. A failed publish is logged and the request still succeeds.
+  private async publish(routingKey: string, booking: Omit<Booking, 'event'>, bookingDate: string) {
+    await this.messaging.publish(routingKey, {
+      bookingId: booking.id,
+      eventId: booking.eventId,
+      vendorId: booking.vendorId,
+      clientId: booking.clientId,
+      packageId: booking.packageId,
+      bookingDate,
+      price: Number(booking.price),
+    } satisfies BookingEventPayload);
   }
 }

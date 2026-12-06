@@ -4,7 +4,13 @@ describe('GuestsService', () => {
   const guest = () => ({ id: 'g1', name: 'A', email: 'a@example.com', phone: null, inviteToken: 'tok' });
   const publish = jest.fn();
   const make = (repo: object, baseUrl?: string) => new GuestsService(repo as any, { get: () => baseUrl } as any, { publish } as any);
-  beforeEach(() => publish.mockReset());
+  beforeEach(() => publish.mockReset().mockResolvedValue(true));
+
+  it('fails the reminder when the message could not be queued', async () => {
+    publish.mockResolvedValue(false);
+    const repo = { find: async () => [{ id: 'g1', name: 'A', rsvpStatus: 'PENDING', inviteToken: 'tok' }] };
+    await expect(make(repo).remind('e1')).rejects.toMatchObject({ status: 503 });
+  });
 
   it('publishes one reminder for pending guests only, and none when there are none', async () => {
     let guests = [{ ...guest(), rsvpStatus: 'PENDING' }, { ...guest(), id: 'g2', rsvpStatus: 'YES' }];

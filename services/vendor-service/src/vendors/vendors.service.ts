@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ReviewAction, ReviewVendorDto } from '../admin/dto/review-vendor.dto';
 import { EventKeys } from '../common/events';
-import { EventPublisherService } from '../messaging/event-publisher.service';
+import { MessagingService } from '../messaging/messaging.service';
 import { Availability, AvailabilityStatus } from './entities/availability.entity';
 import { Package } from './entities/package.entity';
 import { Vendor, VendorStatus } from './entities/vendor.entity';
@@ -15,7 +15,7 @@ import { VendorQueryDto } from './dto/vendor-query.dto';
 
 @Injectable()
 export class VendorsService {
-  constructor(@InjectRepository(Vendor) private readonly vendors: Repository<Vendor>, @InjectRepository(Package) private readonly packages: Repository<Package>, @InjectRepository(Availability) private readonly availability: Repository<Availability>, private readonly events: EventPublisherService) {}
+  constructor(@InjectRepository(Vendor) private readonly vendors: Repository<Vendor>, @InjectRepository(Package) private readonly packages: Repository<Package>, @InjectRepository(Availability) private readonly availability: Repository<Availability>, private readonly events: MessagingService) {}
   async create(ownerUserId: string, dto: CreateVendorDto) {
     return this.vendors.save(this.vendors.create({ ...dto, ownerUserId, pastWorkExamples: dto.pastWorkExamples ?? [] }));
   }

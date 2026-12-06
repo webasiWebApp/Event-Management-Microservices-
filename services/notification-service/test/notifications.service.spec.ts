@@ -60,6 +60,12 @@ describe('NotificationsService', () => {
     expect(sent()).toEqual([expect.objectContaining({ recipientUserId: 'client-1', message: 'Ann replied YES (party of 2).' })]);
   });
 
+  it('routes each routing key to its message and ignores unknown ones', async () => {
+    await service.createFromEvent('booking.accepted', booking);
+    await service.createFromEvent('debug.test', { hello: 1 });
+    expect(sent()).toEqual([expect.objectContaining({ type: 'booking.accepted', recipientUserId: 'client-1' })]);
+  });
+
   it("does not let a user mark someone else's notification as read", async () => {
     notifications.findOneBy.mockResolvedValue({ id: 'n1', recipientUserId: 'client-1', read: false });
     await expect(service.markRead('n1', 'client-2')).rejects.toBeInstanceOf(ForbiddenException);

@@ -1,9 +1,9 @@
-import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import { EventKeys } from '../common/events';
-import { EventPublisherService } from '../common/event-publisher.service';
+import { MessagingService } from '../messaging/messaging.service';
 import { ContactDto, CreateGuestDto, HeadcountDto, RemindResultDto, UpdateGuestDto } from './guest.dto';
 import { Guest } from './guest.entity';
 import { RsvpDto } from './invite.dto';
@@ -18,7 +18,7 @@ export class GuestsService {
   constructor(
     @InjectRepository(Guest) private readonly guests: Repository<Guest>,
     private readonly config: ConfigService,
-    private readonly publisher: EventPublisherService,
+    private readonly publisher: MessagingService,
   ) {}
 
   // save() of an array is one transaction, so either all guests are added or none.
@@ -60,10 +60,11 @@ export class GuestsService {
   async remind(eventId: string): Promise<RemindResultDto> {
     const pending = (await this.list(eventId)).filter((guest) => guest.rsvpStatus === RsvpStatus.PENDING);
     if (!pending.length) return { reminded: 0, message: 'No pending guests' };
-    await this.publisher.publish(EventKeys.GUEST_REMINDER_REQUESTED, {
+    const queued = await this.publisher.publish(EventKeys.GUEST_REMINDER_REQUESTED, {
       eventId,
       guests: pending.map(({ id, name, email, phone, inviteLink }) => ({ guestId: id, name, email, phone, inviteLink })),
     });
+    if (!queued) throw new ServiceUnavailableException('Could not queue the message, try again later');
     this.logger.log(`Reminder sent for ${pending.length} guest(s) of event ${eventId}`);
     return { reminded: pending.length };
   }
