@@ -1,4 +1,5 @@
 import { ForbiddenException } from '@nestjs/common';
+import { EventListenerService } from '../src/consumers/event-listener.service';
 import { EventKeys } from '../src/common/events';
 import { NotificationsService } from '../src/notifications/notifications.service';
 
@@ -71,4 +72,19 @@ describe('NotificationsService', () => {
     await expect(service.markRead('n1', 'client-2')).rejects.toBeInstanceOf(ForbiddenException);
     expect(notifications.save).not.toHaveBeenCalled();
   });
+});
+
+it('handles queued messages one at a time, in order, even after a failure', async () => {
+  const done: string[] = [];
+  const listener = new EventListenerService({
+    createFromEvent: async (key: string) => {
+      done.push(`start ${key}`);
+      await new Promise((resolve) => setTimeout(resolve, key === 'a' ? 20 : 0));
+      done.push(`end ${key}`);
+      if (key === 'a') throw new Error('boom');
+    },
+  } as any);
+  jest.spyOn((listener as any).logger, 'error').mockImplementation(() => undefined);
+  await Promise.all(['a', 'b'].map((routingKey) => listener.handle({}, { fields: { routingKey } } as any)));
+  expect(done).toEqual(['start a', 'end a', 'start b', 'end b']);
 });

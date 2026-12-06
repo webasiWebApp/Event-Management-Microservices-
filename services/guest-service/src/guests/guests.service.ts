@@ -2,7 +2,7 @@ import { BadRequestException, Injectable, Logger, NotFoundException, ServiceUnav
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
-import { EventKeys } from '../common/events';
+import { EventKeys, GuestInvitedEvent, GuestRsvpReceivedEvent } from '../common/events';
 import { MessagingService } from '../messaging/messaging.service';
 import { ContactDto, CreateGuestDto, HeadcountDto, RemindResultDto, UpdateGuestDto } from './guest.dto';
 import { Guest } from './guest.entity';
@@ -25,7 +25,12 @@ export class GuestsService {
   async add(eventId: string, guests: CreateGuestDto[]) {
     const saved = await this.guests.save(this.guests.create(guests.map((guest) => ({ ...guest, eventId }))));
     this.logger.log(`Created ${saved.length} guest(s) for event ${eventId}`);
-    return saved.map((guest) => this.withLink(guest));
+    const invited = saved.map((guest) => this.withLink(guest));
+    // In parallel: 200 guests must not wait one publish timeout each when RabbitMQ is down.
+    await Promise.all(invited.map(({ id, name, email, phone, inviteLink }) =>
+      this.publisher.publish(EventKeys.GUEST_INVITED, { guestId: id, eventId, name, email, phone, inviteLink } satisfies GuestInvitedEvent),
+    ));
+    return invited;
   }
 
   async list(eventId: string) {
@@ -103,6 +108,9 @@ export class GuestsService {
     });
     const saved = await this.guests.save(guest);
     this.logger.log(`RSVP ${rsvpStatus} received from guest ${saved.id} for event ${saved.eventId}`);
+    await this.publisher.publish(EventKeys.GUEST_RSVP_RECEIVED, {
+      guestId: saved.id, eventId: saved.eventId, name: saved.name, rsvpStatus, partySize: saved.partySize,
+    } satisfies GuestRsvpReceivedEvent);
     return saved;
   }
 

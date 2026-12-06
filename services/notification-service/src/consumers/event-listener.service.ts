@@ -16,7 +16,16 @@ export class EventListenerService {
     queue: 'notification-service.all-events',
     queueOptions: { durable: true },
   })
-  async handle(payload: any, msg: ConsumeMessage) {
+  handle(payload: any, msg: ConsumeMessage): Promise<void> {
+    // One at a time, in arrival order: a backlog handled in parallel races on the same rows.
+    // shortcut: ordering holds for a single instance only.
+    this.previous = this.previous.then(() => this.process(payload, msg));
+    return this.previous;
+  }
+
+  private previous: Promise<void> = Promise.resolve();
+
+  private async process(payload: any, msg: ConsumeMessage) {
     const key = msg.fields.routingKey;
     this.logger.log(`Consumed ${key}`);
     try {

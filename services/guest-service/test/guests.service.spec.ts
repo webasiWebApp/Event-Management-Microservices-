@@ -48,6 +48,16 @@ describe('GuestsService', () => {
     expect(await service.rsvp('tok', { rsvpStatus: 'YES' as any })).toMatchObject({ partySize: 1, mealPreference: null });
   });
 
+  it('publishes guest.invited for each new guest, and guest.rsvp.received for a reply', async () => {
+    const adding = make({ create: (g: unknown) => g, save: async () => [guest(), { ...guest(), id: 'g2' }] });
+    await adding.add('e1', []);
+    expect(publish.mock.calls.map(([key, p]) => [key, p.guestId, p.eventId])).toEqual([['guest.invited', 'g1', 'e1'], ['guest.invited', 'g2', 'e1']]);
+    publish.mockClear();
+    const replying = make({ findOneBy: async () => ({ ...guest(), eventId: 'e1' }), save: async (g: unknown) => g });
+    await replying.rsvp('tok', { rsvpStatus: 'YES' as any, partySize: 2 });
+    expect(publish).toHaveBeenCalledWith('guest.rsvp.received', { guestId: 'g1', eventId: 'e1', name: 'A', rsvpStatus: 'YES', partySize: 2 });
+  });
+
   it('gives 404 for a missing guest', async () => {
     const service = make({ findOneBy: async () => null, delete: async () => ({ affected: 0 }) });
     await expect(service.update('g1', {})).rejects.toMatchObject({ status: 404 });

@@ -7,18 +7,18 @@ import { MessagingService } from '../messaging/messaging.service';
 import { PayDto } from './dto/pay.dto';
 import { PaymentQueryDto } from './dto/payment-query.dto';
 import { RefundDto } from './dto/refund.dto';
-import { Payment, PaymentStatus } from './entities/payment.entity';
+import { Payment, PaymentStatus, PaymentType } from './entities/payment.entity';
 
 @Injectable()
 export class PaymentsService {
   private readonly logger = new Logger(PaymentsService.name);
   constructor(@InjectRepository(Payment) private readonly payments: Repository<Payment>, private readonly events: MessagingService) {}
 
-  async createFromBooking(event: BookingEventPayload) {
+  // 30% deposit now, the rest as the balance.
+  async createForBooking(event: BookingEventPayload) {
     const existing = await this.payments.findOneBy({ bookingId: event.bookingId });
-    if (existing) return existing;
-    const { bookingId, eventId, clientId, vendorId, packageId, price } = event;
-    return this.payments.save(this.payments.create({ bookingId, eventId, clientId, vendorId, packageId, amount: Number(price), currency: 'LKR' }));
+    if (existing) return;
+    await this.payments.save(this.split(event));
   }
 
   findAll(user: RequestUser, query: PaymentQueryDto) {
@@ -53,17 +53,28 @@ export class PaymentsService {
     return this.refundPayment(payment, dto.reason.trim());
   }
 
-  async handleBookingCancelled(event: BookingEventPayload) {
-    const payment = await this.payments.findOneBy({ bookingId: event.bookingId });
-    // Cancel can overtake accept (separate queues): record it so the later accept becomes a no-op.
-    if (!payment) {
-      const { bookingId, eventId, clientId, vendorId, packageId, price } = event;
-      return this.payments.save(this.payments.create({ bookingId, eventId, clientId, vendorId, packageId, amount: Number(price), currency: 'LKR', status: PaymentStatus.CANCELLED }));
+  async refundForBooking(event: BookingEventPayload) {
+    const payments = await this.payments.findBy({ bookingId: event.bookingId });
+    // A cancel can be handled before its accept has saved: record it so that accept becomes a no-op.
+    if (!payments.length) {
+      await this.payments.save(this.split(event, PaymentStatus.CANCELLED));
+      return;
     }
-    if (payment.status === PaymentStatus.COMPLETED) return this.refundPayment(payment, 'Booking cancelled');
-    if ([PaymentStatus.PENDING, PaymentStatus.FAILED].includes(payment.status)) return this.transition(payment, [PaymentStatus.PENDING, PaymentStatus.FAILED], { status: PaymentStatus.CANCELLED });
-    this.logger.log(`Booking ${event.bookingId} cancelled; payment already ${payment.status}`);
-    return payment;
+    for (const payment of payments) {
+      if (payment.status === PaymentStatus.COMPLETED) await this.refundPayment(payment, 'Booking cancelled');
+      else if ([PaymentStatus.PENDING, PaymentStatus.FAILED].includes(payment.status)) await this.transition(payment, [PaymentStatus.PENDING, PaymentStatus.FAILED], { status: PaymentStatus.CANCELLED });
+    }
+  }
+
+  private split({ bookingId, eventId, clientId, vendorId, packageId, price }: BookingEventPayload, status = PaymentStatus.PENDING) {
+    if (typeof price !== 'number' || !Number.isFinite(price)) throw new Error(`Booking ${bookingId} has no price`);
+    const deposit = Math.round(price * 30) / 100;
+    const balance = Math.round((price - deposit) * 100) / 100;
+    const shared = { bookingId, eventId, clientId, vendorId, packageId, currency: 'LKR', status };
+    return [
+      this.payments.create({ ...shared, type: PaymentType.DEPOSIT, amount: deposit }),
+      this.payments.create({ ...shared, type: PaymentType.BALANCE, amount: balance }),
+    ];
   }
 
   private async refundPayment(payment: Payment, reason: string) {

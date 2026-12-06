@@ -16,20 +16,23 @@ describe('PaymentsService', () => {
   let publisher: any;
 
   beforeEach(() => {
-    repo = { findOneBy: jest.fn(), find: jest.fn(), create: jest.fn((x) => x), save: jest.fn(async (x) => x), update: jest.fn().mockResolvedValue({ affected: 1 }) };
+    repo = { findOneBy: jest.fn(), find: jest.fn(), findBy: jest.fn(), create: jest.fn((x) => x), save: jest.fn(async (x) => x), update: jest.fn().mockResolvedValue({ affected: 1 }) };
     publisher = { publish: jest.fn().mockResolvedValue(undefined) };
     service = new PaymentsService(repo, publisher);
   });
 
-  it('creates a pending payment from booking.accepted using the booking price', async () => {
+  it('creates a 30% deposit and the balance from booking.accepted', async () => {
     repo.findOneBy.mockResolvedValue(null);
-    const result = await service.createFromBooking(booking);
-    expect(result).toEqual(expect.objectContaining({ bookingId: 'booking-1', clientId: 'client-1', amount: 25000, currency: 'LKR' }));
+    await service.createForBooking({ ...booking, price: 1000.55 });
+    expect(repo.save).toHaveBeenCalledWith([
+      expect.objectContaining({ bookingId: 'booking-1', type: 'DEPOSIT', amount: 300.17, status: PaymentStatus.PENDING }),
+      expect.objectContaining({ bookingId: 'booking-1', type: 'BALANCE', amount: 700.38, status: PaymentStatus.PENDING }),
+    ]);
   });
 
   it('ignores a redelivered booking.accepted event', async () => {
     repo.findOneBy.mockResolvedValue(payment(PaymentStatus.PENDING));
-    await service.createFromBooking(booking);
+    await service.createForBooking(booking);
     expect(repo.save).not.toHaveBeenCalled();
   });
 
@@ -77,15 +80,11 @@ describe('PaymentsService', () => {
     await expect(service.refund('payment-1', { reason: 'x' })).rejects.toBeInstanceOf(ConflictException);
   });
 
-  it('cancels a pending payment when the booking is cancelled', async () => {
-    repo.findOneBy.mockResolvedValue(payment(PaymentStatus.PENDING));
-    expect((await service.handleBookingCancelled(booking)).status).toBe(PaymentStatus.CANCELLED);
-    expect(publisher.publish).not.toHaveBeenCalled();
-  });
-
-  it('refunds a completed payment when the booking is cancelled', async () => {
-    repo.findOneBy.mockResolvedValue(payment(PaymentStatus.COMPLETED));
-    expect((await service.handleBookingCancelled(booking)).status).toBe(PaymentStatus.REFUNDED);
+  it('refunds the paid part and cancels the unpaid part when the booking is cancelled', async () => {
+    repo.findBy.mockResolvedValue([payment(PaymentStatus.COMPLETED), { ...payment(PaymentStatus.PENDING), id: 'payment-2' }]);
+    await service.refundForBooking(booking);
+    expect(repo.update.mock.calls.map(([where, changes]: any[]) => [where.id, changes.status])).toEqual([['payment-1', PaymentStatus.REFUNDED], ['payment-2', PaymentStatus.CANCELLED]]);
+    expect(publisher.publish).toHaveBeenCalledTimes(1);
     expect(publisher.publish).toHaveBeenCalledWith(EventKeys.PAYMENT_REFUNDED, expect.objectContaining({ reason: 'Booking cancelled' }));
   });
 
@@ -99,10 +98,11 @@ describe('PaymentsService', () => {
   });
 
   it('records a cancellation that arrives before the acceptance, so the acceptance is ignored', async () => {
-    repo.findOneBy.mockResolvedValueOnce(null);
-    expect((await service.handleBookingCancelled(booking)).status).toBe(PaymentStatus.CANCELLED);
-    repo.findOneBy.mockResolvedValueOnce({ ...payment(PaymentStatus.CANCELLED) });
-    await service.createFromBooking(booking);
+    repo.findBy.mockResolvedValueOnce([]);
+    await service.refundForBooking(booking);
+    expect(repo.save.mock.calls[0][0].map((p: any) => p.status)).toEqual([PaymentStatus.CANCELLED, PaymentStatus.CANCELLED]);
+    repo.findOneBy.mockResolvedValueOnce(payment(PaymentStatus.CANCELLED));
+    await service.createForBooking(booking);
     expect(repo.save).toHaveBeenCalledTimes(1);
   });
 

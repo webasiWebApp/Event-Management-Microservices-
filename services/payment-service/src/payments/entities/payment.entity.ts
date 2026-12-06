@@ -1,14 +1,18 @@
-import { Column, CreateDateColumn, Entity, PrimaryGeneratedColumn, UpdateDateColumn, ValueTransformer } from 'typeorm';
+import { Column, CreateDateColumn, Entity, PrimaryGeneratedColumn, Unique, UpdateDateColumn, ValueTransformer } from 'typeorm';
 
 export enum PaymentStatus { PENDING = 'PENDING', COMPLETED = 'COMPLETED', FAILED = 'FAILED', REFUNDED = 'REFUNDED', CANCELLED = 'CANCELLED' }
+
+export enum PaymentType { DEPOSIT = 'DEPOSIT', BALANCE = 'BALANCE' }
 
 const decimalNumber: ValueTransformer = { to: (value: number) => value, from: (value: string | null) => value === null ? null : Number(value) };
 
 @Entity('payments')
+// One of each type per booking, so a redelivered booking.accepted event never creates a second set.
+@Unique(['bookingId', 'type'])
 export class Payment {
   @PrimaryGeneratedColumn('uuid') id: string;
-  // Unique so a redelivered booking.accepted event never creates a second payment.
-  @Column({ unique: true }) bookingId: string;
+  @Column() bookingId: string;
+  @Column({ type: 'enum', enum: PaymentType, default: PaymentType.DEPOSIT }) type: PaymentType;
   @Column() eventId: string;
   @Column() clientId: string;
   @Column() vendorId: string;

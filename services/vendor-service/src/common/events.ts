@@ -46,6 +46,6 @@ export type PaymentEvent = PaymentCompletedEvent & { reason?: string };
 export interface GuestContact { guestId: string; name: string; email?: string | null; phone?: string | null; inviteLink?: string; }
 export interface GuestReminderRequestedEvent { eventId: string; guests: GuestContact[]; }
 
-// guest.invited and guest.rsvp.received are not published yet: confirm these two before building them.
+// guest.invited, guest.rsvp.received
 export interface GuestInvitedEvent extends GuestContact { eventId: string; }
 export interface GuestRsvpReceivedEvent { guestId: string; eventId: string; name: string; rsvpStatus: string; partySize: number; }
