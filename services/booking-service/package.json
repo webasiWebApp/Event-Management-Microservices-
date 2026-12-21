@@ -3,11 +3,11 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "build": "node initiate && nest build",
+    "build": "node initiate && node initiate && nest build",
     "test": "jest",
-    "start": "node initiate && nest start",
-    "start:dev": "node initiate && nest start --watch",
-    "start:prod": "node initiate && node dist/main"
+    "start": "node initiate && node initiate && nest start",
+    "start:dev": "node initiate && node initiate && nest start --watch",
+    "start:prod": "node initiate && node initiate && node dist/main"
   },
   "jest": {
     "preset": "ts-jest",
