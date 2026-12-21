@@ -3,13 +3,16 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "build": "nest build",
+    "build": "node initiate && nest build",
     "test": "jest",
-    "start": "nest start",
-    "start:dev": "nest start --watch",
-    "start:prod": "node dist/main"
+    "start": "node initiate && nest start",
+    "start:dev": "node initiate && nest start --watch",
+    "start:prod": "node initiate && node dist/main"
   },
-  "jest": { "preset": "ts-jest", "testEnvironment": "node" },
+  "jest": {
+    "preset": "ts-jest",
+    "testEnvironment": "node"
+  },
   "dependencies": {
     "@golevelup/nestjs-rabbitmq": "^5.6.1",
     "@nestjs/common": "^11.0.1",

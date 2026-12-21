@@ -3,5 +3,5 @@ dist/
 *.log
 .DS_Store
 .idea/
-.env*
 !.env.example
+config.bat
